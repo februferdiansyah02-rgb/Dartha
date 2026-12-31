@@ -59,3 +59,4 @@ Jika `.env` Supabase belum diisi, aplikasi otomatis memakai mode lokal (localSto
 Formulir mengirim data lewat WhatsApp dan tidak menyimpan apa pun di server.
 # Dartha
 # Dartha
+# Dartha
