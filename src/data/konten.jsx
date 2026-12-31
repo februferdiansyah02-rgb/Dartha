@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import * as bawaan from "./site.js";
 import { supabase, supabaseAktif } from "../lib/supabase.js";
+import { api } from "../lib/api.js";
 
 const KUNCI = "darut-thalib:konten:v1";
 const Konteks = createContext(null);
@@ -11,6 +12,7 @@ const dasar = () => ({
   berita: bawaan.berita,
   prestasi: bawaan.prestasi,
   galeri: bawaan.galeri,
+  program: bawaan.program,
 });
 
 function dariLokal() {
@@ -24,6 +26,7 @@ function dariLokal() {
       berita: Array.isArray(simpan.berita) ? simpan.berita : d.berita,
       prestasi: Array.isArray(simpan.prestasi) ? simpan.prestasi : d.prestasi,
       galeri: Array.isArray(simpan.galeri) ? simpan.galeri : d.galeri,
+      program: Array.isArray(simpan.program) ? simpan.program : d.program,
     };
   } catch {
     return d;
@@ -37,15 +40,28 @@ function normalProfil(row) {
   return p;
 }
 
+async function muatDariApi() {
+  const data = await api("/konten");
+  return {
+    profil: normalProfil(data.profil),
+    statistik: data.statistik?.length ? data.statistik : bawaan.statistik,
+    berita: data.berita?.length ? data.berita : bawaan.berita,
+    prestasi: data.prestasi?.length ? data.prestasi : bawaan.prestasi,
+    galeri: data.galeri?.length ? data.galeri : bawaan.galeri,
+    program: data.program?.length ? data.program : bawaan.program,
+  };
+}
+
 async function muatDariSupabase() {
-  const [profil, statistik, berita, prestasi, galeri] = await Promise.all([
+  const [profil, statistik, berita, prestasi, galeri, program] = await Promise.all([
     supabase.from("profil").select("*").eq("id", 1).maybeSingle(),
     supabase.from("statistik").select("*").order("urutan", { ascending: true }),
     supabase.from("berita").select("*").order("dibuat", { ascending: false }),
     supabase.from("prestasi").select("*").order("tahun", { ascending: false }).order("dibuat", { ascending: false }),
     supabase.from("galeri").select("*").order("dibuat", { ascending: false }),
+    supabase.from("program").select("*").order("urutan", { ascending: true }),
   ]);
-  const err = [profil, statistik, berita, prestasi, galeri].find((r) => r.error)?.error;
+  const err = [profil, statistik, berita, prestasi, galeri, program].find((r) => r.error)?.error;
   if (err) throw err;
   return {
     profil: normalProfil(profil.data),
@@ -53,6 +69,7 @@ async function muatDariSupabase() {
     berita: berita.data?.length ? berita.data.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi, foto: foto || "" })) : bawaan.berita,
     prestasi: prestasi.data?.length ? prestasi.data.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun), tingkat, judul, foto: foto || "" })) : bawaan.prestasi,
     galeri: galeri.data?.length ? galeri.data.map(({ judul, foto }) => ({ judul, foto: foto || "" })) : bawaan.galeri,
+    program: program.data?.length ? program.data.map(({ kategori, judul, isi }) => ({ kategori, judul, isi })) : bawaan.program,
   };
 }
 
@@ -74,7 +91,7 @@ export function KontenProvider({ children }) {
     if (!supabaseAktif) return;
     setMemuat(true);
     try {
-      const data = await muatDariSupabase();
+      const data = await muatDariApi().catch(() => muatDariSupabase());
       setKonten(data);
       try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch {}
       setSumber("supabase");
@@ -100,17 +117,24 @@ export function KontenProvider({ children }) {
       try { localStorage.setItem(KUNCI, JSON.stringify(berikut)); } catch {}
       return;
     }
-    if (bagian === "profil") {
-      const { error } = await supabase.from("profil").upsert({ id: 1, ...nilai });
-      if (error) throw error;
-    } else if (bagian === "statistik") {
-      await simpanTabel("statistik", nilai.map(({ angka, label }) => ({ angka, label })));
-    } else if (bagian === "berita") {
-      await simpanTabel("berita", nilai.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi: isi || "", foto: foto || "" })));
-    } else if (bagian === "prestasi") {
-      await simpanTabel("prestasi", nilai.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun) || 0, tingkat: tingkat || "", judul, foto: foto || "" })));
-    } else if (bagian === "galeri") {
-      await simpanTabel("galeri", nilai.map(({ judul, foto }) => ({ judul, foto: foto || "" })));
+    const data = bagian === "profil" ? { ...nilai } : nilai;
+    try {
+      await api(`/${bagian}`, { method: "PUT", body: JSON.stringify(data) });
+    } catch {
+      if (bagian === "profil") {
+        const { error } = await supabase.from("profil").upsert({ id: 1, ...nilai });
+        if (error) throw error;
+      } else if (bagian === "statistik") {
+        await simpanTabel("statistik", nilai.map(({ angka, label }) => ({ angka, label })));
+      } else if (bagian === "berita") {
+        await simpanTabel("berita", nilai.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi: isi || "", foto: foto || "" })));
+      } else if (bagian === "prestasi") {
+        await simpanTabel("prestasi", nilai.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun) || 0, tingkat: tingkat || "", judul, foto: foto || "" })));
+      } else if (bagian === "galeri") {
+        await simpanTabel("galeri", nilai.map(({ judul, foto }) => ({ judul, foto: foto || "" })));
+      } else if (bagian === "program") {
+        await simpanTabel("program", nilai.map(({ kategori, judul, isi }) => ({ kategori: kategori || "", judul, isi: isi || "" })));
+      }
     }
     try { localStorage.setItem(KUNCI, JSON.stringify(berikut)); } catch {}
   }, [konten]);
@@ -127,12 +151,15 @@ export function KontenProvider({ children }) {
       try { localStorage.setItem(KUNCI, JSON.stringify(d)); } catch {}
       return;
     }
-    const { error: eProfil } = await supabase.from("profil").upsert({ id: 1, ...d.profil });
-    if (eProfil) throw eProfil;
-    await simpanTabel("statistik", d.statistik.map(({ angka, label }) => ({ angka, label })));
-    await simpanTabel("berita", d.berita.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi: isi || "", foto: foto || "" })));
-    await simpanTabel("prestasi", d.prestasi.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun) || 0, tingkat: tingkat || "", judul, foto: foto || "" })));
-    await simpanTabel("galeri", d.galeri.map(({ judul, foto }) => ({ judul, foto: foto || "" })));
+    await api("/konten/pulihkan", { method: "POST" }).catch(async () => {
+      const { error: eProfil } = await supabase.from("profil").upsert({ id: 1, ...d.profil });
+      if (eProfil) throw eProfil;
+      await simpanTabel("statistik", d.statistik.map(({ angka, label }) => ({ angka, label })));
+      await simpanTabel("berita", d.berita.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi: isi || "", foto: foto || "" })));
+      await simpanTabel("prestasi", d.prestasi.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun) || 0, tingkat: tingkat || "", judul, foto: foto || "" })));
+      await simpanTabel("galeri", d.galeri.map(({ judul, foto }) => ({ judul, foto: foto || "" })));
+      await simpanTabel("program", d.program.map(({ kategori, judul, isi }) => ({ kategori, judul, isi })));
+    });
     try { localStorage.setItem(KUNCI, JSON.stringify(d)); } catch {}
   }, []);
 

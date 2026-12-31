@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { supabase, supabaseAktif } from "../lib/supabase.js";
+import { api, simpanToken } from "../lib/api.js";
 
 const KUNCI = "darut-thalib:admin:v1";
+const KUNCI_TOKEN = "darut-thalib:token";
 const AKUN = { nama: "dartha", sandi: "dartha" };
 const Konteks = createContext(null);
 
@@ -16,12 +18,23 @@ export function AdminProvider({ children }) {
   useEffect(() => {
     if (!supabaseAktif) return;
     let hidup = true;
-    supabase.auth.getSession().then(({ data }) => {
+    async function cek() {
+      try {
+        const token = localStorage.getItem(KUNCI_TOKEN);
+        if (token) {
+          const data = await api("/auth/me");
+          if (hidup) setAdmin({ nama: data.user?.email || "admin" });
+          return;
+        }
+      } catch {
+        simpanToken("");
+      }
+      const { data } = await supabase.auth.getSession();
       if (!hidup) return;
       const user = data.session?.user;
       setAdmin(user ? { nama: user.email || "admin" } : null);
-      setMengecek(false);
-    });
+    }
+    cek().finally(() => { if (hidup) setMengecek(false); });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user;
       setAdmin(user ? { nama: user.email || "admin" } : null);
@@ -31,10 +44,18 @@ export function AdminProvider({ children }) {
 
   const masuk = useCallback(async (nama, sandi) => {
     if (supabaseAktif) {
-      const email = nama.includes("@") ? nama.trim() : `${nama.trim().toLowerCase()}@darutthalib.local`;
-      const { error } = await supabase.auth.signInWithPassword({ email, password: sandi });
-      if (error) return { ok: false, pesan: error.message === "Invalid login credentials" ? "Email/nama pengguna atau sandi salah." : error.message };
-      return { ok: true };
+      try {
+        const data = await api("/auth/login", { method: "POST", body: JSON.stringify({ nama, sandi }) });
+        simpanToken(data.token);
+        setAdmin({ nama: data.user?.email || nama });
+        return { ok: true };
+      } catch (e) {
+        const email = nama.includes("@") ? nama.trim() : `${nama.trim().toLowerCase()}@darutthalib.local`;
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: sandi });
+        if (error) return { ok: false, pesan: error.message === "Invalid login credentials" ? "Email/nama pengguna atau sandi salah." : error.message };
+        setAdmin({ nama: data.user?.email || "admin" });
+        return { ok: true };
+      }
     }
     if (nama.trim().toLowerCase() !== AKUN.nama || sandi !== AKUN.sandi) return { ok: false, pesan: "Nama pengguna atau sandi salah." };
     const sesi = { nama: AKUN.nama };
@@ -44,7 +65,12 @@ export function AdminProvider({ children }) {
   }, []);
 
   const keluar = useCallback(async () => {
-    if (supabaseAktif) { await supabase.auth.signOut(); return; }
+    if (supabaseAktif) {
+      simpanToken("");
+      await supabase.auth.signOut().catch(() => {});
+      setAdmin(null);
+      return;
+    }
     setAdmin(null);
     try { localStorage.removeItem(KUNCI); } catch {}
   }, []);

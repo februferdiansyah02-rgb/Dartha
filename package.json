@@ -4,6 +4,8 @@
   "description": "",
   "scripts": {
     "dev": "vite",
+    "server": "node server/index.js",
+    "migrate": "node server/scripts/migrate.js",
     "build": "vite build",
     "build:satu-file": "vite build --mode single",
     "preview": "vite preview"
@@ -13,7 +15,9 @@
   "license": "ISC",
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "express": "^5.3.0",
     "lucide-react": "^1.96.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

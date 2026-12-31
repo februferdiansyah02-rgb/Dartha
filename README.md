@@ -10,6 +10,22 @@ Pasang Node.js (versi 22 atau lebih baru), lalu:
     npm run build             # hasil siap hosting ada di folder dist/
     npm run build:satu-file   # satu file HTML di folder dist-single/
 
+## Backend API (Express)
+    npm run server               # jalankan API di http://localhost:3001/api
+    npm run migrate              # jalankan supabase/schema.sql via DATABASE_URL
+
+Isi `.env` dengan `SUPABASE_SERVICE_ROLE_KEY` (kunci secret) dan `DATABASE_URL`
+(dari Connect → Database di dashboard Supabase). Kunci secret hanya dipakai di server.
+
+Endpoint:
+- `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/users`
+- `GET /api/konten`, `POST /api/konten/pulihkan`
+- `GET|PUT /api/profil`, `POST /api/profil/pulihkan`
+- `GET|POST|PUT|DELETE /api/{statistik,berita,prestasi,galeri,program}`, `POST /api/.../pulihkan`
+- `POST|DELETE /api/upload`
+
+Semua endpoint tulis butuh header `Authorization: Bearer <token>` dari `/api/auth/login`.
+
 ## Struktur folder
     darut-thalib/
     ├── public/            foto dan aset (buat public/foto untuk gambar)
@@ -25,6 +41,7 @@ Pasang Node.js (versi 22 atau lebih baru), lalu:
     │   ├── App.jsx        daftar rute
     │   ├── main.jsx
     │   └── index.css      tema dan motif hijau
+    ├── server/            backend API (config, middleware, controllers, routes)
     ├── supabase/schema.sql  SQL tabel + policy + storage bucket
     ├── .env.example
     ├── index.html
@@ -34,7 +51,7 @@ Pasang Node.js (versi 22 atau lebih baru), lalu:
 1. Admin login di `#/admin/login` (akun Supabase Auth).
 2. Admin tambah/ubah/hapus berita, prestasi, galeri, profil, atau unggah foto.
 3. Foto diunggah ke Supabase Storage (bucket `gambar`) → dapat URL publik.
-4. Data disimpan ke tabel Supabase (`profil`, `statistik`, `berita`, `prestasi`, `galeri`).
+4. Data disimpan ke tabel Supabase (`profil`, `statistik`, `berita`, `prestasi`, `galeri`, `program`).
 5. Website utama membaca data dari Supabase saat dibuka, jadi perubahan tampil ke semua pengunjung.
 
 Jika `.env` Supabase belum diisi, aplikasi otomatis memakai mode lokal (localStorage) seperti sebelumnya.

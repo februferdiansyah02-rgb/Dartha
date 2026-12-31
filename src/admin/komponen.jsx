@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { supabase, supabaseAktif } from "../lib/supabase.js";
+import { api } from "../lib/api.js";
 
 export function Panel({ judul, sub, aksi, children }) {
   return (
@@ -62,6 +63,17 @@ function kompresFoto(file) {
   });
 }
 
+async function unggahKeApi(blob) {
+  const data = await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error("Gagal membaca berkas."));
+    r.onload = () => resolve(String(r.result));
+    r.readAsDataURL(blob);
+  });
+  const res = await api("/upload", { method: "POST", body: JSON.stringify({ data, contentType: "image/jpeg" }) });
+  return res.url;
+}
+
 async function unggahKeSupabase(file) {
   const blob = await kompresFoto(file);
   const nama = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
@@ -83,9 +95,13 @@ export function PilihFoto({ nilai = "", onChange }) {
     setGalat("");
     try {
       if (supabaseAktif) {
-        onChange(await unggahKeSupabase(file));
+        try {
+          const blob = await kompresFoto(file);
+          onChange(await unggahKeApi(blob));
+        } catch {
+          onChange(await unggahKeSupabase(file));
+        }
       } else {
-        // mode lokal: simpan sebagai dataURL kecil agar tetap tampil
         const blob = await kompresFoto(file);
         onChange(await new Promise((resolve, reject) => {
           const r = new FileReader();
@@ -125,7 +141,7 @@ export function PilihFoto({ nilai = "", onChange }) {
         />
       </div>
       {galat && <p className="text-xs font-semibold text-red-600">{galat}</p>}
-      <p className="text-xs text-emerald-700">{supabaseAktif ? "Foto diunggah ke Supabase Storage (bucket: gambar) dan URL-nya disimpan otomatis." : "Mode lokal: foto dikompres dan disimpan di browser ini saja."}</p>
+      <p className="text-xs text-emerald-700">{supabaseAktif ? "Foto diunggah ke server/Supabase Storage (bucket: gambar) dan URL-nya disimpan otomatis." : "Mode lokal: foto dikompres dan disimpan di browser ini saja."}</p>
     </div>
   );
 }
