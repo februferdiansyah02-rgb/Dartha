@@ -7,7 +7,7 @@ export const KOLOM = {
   berita: ["tanggal", "judul", "isi", "foto"],
   prestasi: ["tahun", "tingkat", "judul", "foto"],
   galeri: ["judul", "foto"],
-  program: ["kategori", "judul", "isi"],
+  program: ["kategori", "judul", "isi", "foto"],
 };
 
 const URUTAN = {
@@ -32,7 +32,30 @@ export function cekError(hasil) {
   return hasil.data;
 }
 
+// Tabel lama (mis. program sebelum migrasi) mungkin belum punya kolom foto.
+// Insert yang gagal karena itu diulangi tanpa foto agar simpan tetap berhasil.
+export function apakahKolomFotoHilang(err) {
+  return err?.code === "42703" || err?.code === "PGRST204" || /foto/i.test(err?.message || "");
+}
+
+export function tanpaFoto(daftar) {
+  return (Array.isArray(daftar) ? daftar : [daftar]).map(({ foto, ...b }) => b);
+}
+
+async function tabelAda(nama) {
+  try {
+    const { error } = await supabaseAdmin.from(nama).select("id").limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export async function ambilTabel(nama, opsi = {}) {
+  if (!(await tabelAda(nama))) {
+    console.warn(`[api] Tabel ${nama} tidak bisa diakses di Supabase (belum ada / belum ada GRANT) — pakai data bawaan. Jalankan supabase/schema.sql di SQL Editor untuk memperbaikinya.`);
+    return opsi.id !== undefined ? null : [];
+  }
   let q = supabaseAdmin.from(nama).select("*");
   if (opsi.id !== undefined) q = q.eq("id", opsi.id).maybeSingle();
   else {
@@ -43,10 +66,20 @@ export async function ambilTabel(nama, opsi = {}) {
 }
 
 export async function gantiTabel(nama, baris) {
+  if (!(await tabelAda(nama))) {
+    // Jangan diam-diam sukses: admin harus tahu data belum masuk Supabase.
+    throw apiError(500, `Tabel ${nama} belum ada atau belum diberi izin di Supabase. Jalankan supabase/schema.sql di SQL Editor Supabase, lalu coba lagi.`);
+  }
   cekError(await supabaseAdmin.from(nama).delete().neq("id", 0));
   if (!baris.length) return [];
   const isi = baris.map((b, i) => ({ ...bersihkanBaris(b, KOLOM[nama]), urutan: i }));
-  return cekError(await supabaseAdmin.from(nama).insert(isi).select("*"));
+  try {
+    return cekError(await supabaseAdmin.from(nama).insert(isi).select("*"));
+  } catch (err) {
+    if (!apakahKolomFotoHilang(err) || !isi.some((b) => "foto" in b)) throw err;
+    console.warn(`[api] Kolom foto pada tabel ${nama} belum ada — tersimpan tanpa foto. Jalankan ulang supabase/schema.sql untuk menambahkannya.`);
+    return cekError(await supabaseAdmin.from(nama).insert(tanpaFoto(isi)).select("*"));
+  }
 }
 
 function normalProfil(row) {
@@ -55,9 +88,14 @@ function normalProfil(row) {
   return p;
 }
 
+async function bacaProfil() {
+  if (!(await tabelAda("profil"))) return null;
+  return cekError(await supabaseAdmin.from("profil").select("*").eq("id", 1).maybeSingle());
+}
+
 export async function ambilSemua() {
   const [profil, statistik, berita, prestasi, galeri, program] = await Promise.all([
-    cekError(await supabaseAdmin.from("profil").select("*").eq("id", 1).maybeSingle()),
+    bacaProfil(),
     ambilTabel("statistik"),
     ambilTabel("berita"),
     ambilTabel("prestasi"),
@@ -70,7 +108,7 @@ export async function ambilSemua() {
     berita: berita.length ? berita.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi, foto: foto || "" })) : bawaan.berita,
     prestasi: prestasi.length ? prestasi.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun), tingkat, judul, foto: foto || "" })) : bawaan.prestasi,
     galeri: galeri.length ? galeri.map(({ judul, foto }) => ({ judul, foto: foto || "" })) : bawaan.galeri,
-    program: program.length ? program.map(({ kategori, judul, isi }) => ({ kategori, judul, isi })) : bawaan.program,
+    program: program.length ? program.map(({ kategori, judul, isi, foto }) => ({ kategori, judul, isi, foto: foto || "" })) : bawaan.program,
   };
 }
 

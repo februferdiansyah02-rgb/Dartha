@@ -1,7 +1,7 @@
 import * as bawaan from "../../src/data/site.js";
 import { supabaseAdmin } from "../config/supabase.js";
 import { apiError } from "../middleware/error.js";
-import { ambilTabel, bersihkanBaris, cekError, gantiTabel, KOLOM } from "../services/kontenService.js";
+import { ambilTabel, apakahKolomFotoHilang, bersihkanBaris, cekError, gantiTabel, KOLOM, tanpaFoto } from "../services/kontenService.js";
 
 export function buatController(nama) {
   const kolom = KOLOM[nama];
@@ -14,18 +14,27 @@ export function buatController(nama) {
     },
     create: async (req, res) => {
       const isi = bersihkanBaris(req.body, kolom);
-      const { data, error } = await supabaseAdmin.from(nama).insert(isi).select("*").single();
-      res.status(201).json(cekError({ data, error }));
+      const simpan = async (baris) => cekError(await supabaseAdmin.from(nama).insert(baris).select("*").single());
+      try {
+        res.status(201).json(await simpan(isi));
+      } catch (err) {
+        if (!apakahKolomFotoHilang(err) || !("foto" in isi)) throw err;
+        res.status(201).json(await simpan(tanpaFoto(isi)[0]));
+      }
     },
     update: async (req, res) => {
       const isi = bersihkanBaris(req.body, kolom);
-      const { data, error } = await supabaseAdmin
-        .from(nama)
-        .update(isi)
-        .eq("id", Number(req.params.id))
-        .select("*")
-        .maybeSingle();
-      const row = cekError({ data, error });
+      const simpan = async (baris) =>
+        cekError(
+          await supabaseAdmin.from(nama).update(baris).eq("id", Number(req.params.id)).select("*").maybeSingle()
+        );
+      let row;
+      try {
+        row = await simpan(isi);
+      } catch (err) {
+        if (!apakahKolomFotoHilang(err) || !("foto" in isi)) throw err;
+        row = await simpan(tanpaFoto(isi)[0]);
+      }
       if (!row) throw apiError(404, "Data tidak ditemukan.");
       res.json(row);
     },
