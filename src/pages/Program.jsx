@@ -1,13 +1,25 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader, Section, Card } from "../components/ui";
 import Reveal from "../components/ui/Reveal.jsx";
 import { KartuProgram } from "../components/ui/Kartu.jsx";
-import { program, jadwal } from "../data/site";
-
-const kategori = ["Semua", ...new Set(program.map((p) => p.kategori))];
+import { jadwal } from "../data/site";
+import { useKonten } from "../data/konten.jsx";
 
 export default function Program() {
+  const { konten, memuat } = useKonten();
+  const program = konten.program || [];
   const [pilih, setPilih] = useState("Semua");
+
+  const kategori = useMemo(
+    () => ["Semua", ...new Set(program.map((p) => p.kategori).filter(Boolean))],
+    [program]
+  );
+
+  // Reset filter kalau kategori yang dipilih sudah tidak ada (mis. setelah data diubah di admin)
+  useEffect(() => {
+    if (pilih !== "Semua" && !kategori.includes(pilih)) setPilih("Semua");
+  }, [kategori, pilih]);
+
   const daftar = program.filter((p) => pilih === "Semua" || p.kategori === pilih);
 
   return (
@@ -22,9 +34,15 @@ export default function Program() {
             </button>
           ))}
         </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {daftar.map((p, i) => <Reveal key={p.judul} delay={i * 80}><KartuProgram data={p} /></Reveal>)}
-        </div>
+        {memuat && daftar.length === 0 ? (
+          <p className="py-10 text-center text-emerald-700">Memuat program...</p>
+        ) : daftar.length === 0 ? (
+          <p className="py-10 text-center text-emerald-700">Belum ada program.</p>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-3">
+            {daftar.map((p, i) => <Reveal key={`${p.judul}-${i}`} delay={i * 80}><KartuProgram data={p} /></Reveal>)}
+          </div>
+        )}
       </Section>
       <Section judul="Jadwal Harian Santri" sub="Kedisiplinan harian yang membentuk karakter dan kemandirian" className="bg-emerald-100">
         <Reveal>

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Newspaper, Trophy, Images, BarChart3, ExternalLink, Plus, ArrowRight } from "lucide-react";
+import { Newspaper, Trophy, Images, BarChart3, ExternalLink, Plus, ArrowRight, BookOpen } from "lucide-react";
 import { useAdmin } from "./auth.jsx";
 import { useKonten } from "../data/konten.jsx";
 import { Panel, Tombol } from "./komponen.jsx";
@@ -12,6 +12,7 @@ export default function AdminDashboard() {
     ["/admin/berita", "Berita & Pengumuman", konten.berita.length, Newspaper],
     ["/admin/prestasi", "Prestasi Santri", konten.prestasi.length, Trophy],
     ["/admin/galeri", "Foto Galeri", konten.galeri.length, Images],
+    ["/admin/program", "Program", konten.program.length, BookOpen],
     ["/admin/profil", "Statistik Beranda", konten.statistik.length, BarChart3],
   ];
 

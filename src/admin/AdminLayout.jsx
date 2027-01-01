@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Newspaper, Trophy, Images, Settings, ExternalLink, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Newspaper, Trophy, Images, Settings, ExternalLink, LogOut, Menu, X, BookOpen } from "lucide-react";
 import { useAdmin } from "./auth.jsx";
 import { useKonten } from "../data/konten.jsx";
 
@@ -9,6 +9,7 @@ const menu = [
   ["/admin/berita", "Berita & Pengumuman", Newspaper],
   ["/admin/prestasi", "Prestasi", Trophy],
   ["/admin/galeri", "Galeri", Images],
+  ["/admin/program", "Program", BookOpen],
   ["/admin/profil", "Profil & Kontak", Settings],
 ];
 

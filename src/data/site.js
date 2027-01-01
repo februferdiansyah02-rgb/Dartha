@@ -65,31 +65,37 @@ export const program = [
     kategori: "Ilmu Agama",
     judul: "Tahfidz Al-Qur'an",
     isi: "Program hafalan Al-Qur'an dengan metode tartil dan mutqin, dilengkapi bimbingan tajwid dan makhraj yang benar.",
+    foto: "/foto/galeri/kegiatan-1.jpg",
   },
   {
     kategori: "Ilmu Agama",
     judul: "Kitab Kuning",
     isi: "Studi kitab-kitab klasik seperti Fathul Qorib, Taqrib, dan Alfiyah Ibnu Malik dengan sanad yang sahih.",
+    foto: "/foto/galeri/kegiatan-4.jpg",
   },
   {
     kategori: "Bahasa & Kepemimpinan",
     judul: "Bahasa Asing",
     isi: "Program intensif bahasa Arab dan Inggris untuk mempersiapkan santri berkomunikasi global.",
+    foto: "/foto/galeri/kegiatan-2.jpg",
   },
   {
     kategori: "Bahasa & Kepemimpinan",
     judul: "Leadership",
     isi: "Pelatihan kepemimpinan Islami, manajemen organisasi, dan public speaking untuk melahirkan pemimpin masa depan.",
+    foto: "/foto/galeri/kegiatan-5.jpg",
   },
   {
     kategori: "Karakter & Kegiatan",
     judul: "Akhlak & Character",
     isi: "Pembentukan akhlak mulia melalui pembiasaan adab, shalat berjamaah, dan kegiatan sosial kemasyarakatan.",
+    foto: "/foto/santri-belajar.png",
   },
   {
     kategori: "Karakter & Kegiatan",
     judul: "Pramuka",
     isi: "Pembelajaran bertahan hidup, cara berorganisasi, dan peduli lingkungan melalui kegiatan kepramukaan.",
+    foto: "/foto/galeri/kegiatan-3.jpg",
   },
 ];
 
@@ -155,18 +161,27 @@ export const prestasi = [
 export const berita = [
   {
     tanggal: "2026",
+    judul: "Penerimaan Santri Baru Tahun Ajaran 2026/2027",
+    isi: "Pondok Pesantren Darut Thalib telah membuka penerimaan santri baru tahun ajaran 2026/2027. Pendaftaran dapat dilakukan melalui halaman Pendaftaran atau langsung mengunjungi pondok di Kota Solok. Segera daftarkan putra-putri Anda sebelum kuota penuh.",
+    foto: "/berita/penerimaan-santri-baru.jpeg",
+  },
+  {
+    tanggal: "2026",
     judul: "Juara 1 Hafiz Indonesia 2026",
     isi: "Santri Darut Thalib meraih juara 1 nilai tertinggi dalam kompetisi Hafiz Indonesia yang disiarkan di RCTI.",
+    foto: "/foto/prestasi/hafiz-indonesia.jpg",
   },
   {
     tanggal: "2025",
     judul: "Juara Kitab Se-Sumatera Barat",
     isi: "Santri Darut Thalib meraih Juara 1 dalam kejuaraan kitab kuning tingkat Sumatera Barat.",
+    foto: "/foto/juara-lomba-kitab.jpeg",
   },
   {
     tanggal: "2025",
     judul: "Wisuda Kitab & Tahfidz",
     isi: "Santri menyelesaikan khatam 12 kitab kuning dan meraih predikat santri unggulan.",
+    foto: "/foto/prestasi/wisuda-kitab.webp",
   },
 ];
 

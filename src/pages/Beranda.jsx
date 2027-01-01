@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Section, Card } from "../components/ui";
 import Reveal from "../components/ui/Reveal.jsx";
 import { KartuProgram, KartuPrestasi, KartuBerita, Foto } from "../components/ui/Kartu.jsx";
-import { program, pimpinan } from "../data/site";
+import { pimpinan } from "../data/site";
 import { useKonten } from "../data/konten.jsx";
 
 const Selengkapnya = ({ to }) => (
@@ -13,7 +13,7 @@ const Selengkapnya = ({ to }) => (
 
 export default function Beranda() {
   const { konten } = useKonten();
-  const { profil, statistik, prestasi, berita } = konten;
+  const { profil, statistik, prestasi, berita, program } = konten;
   const pengasuh = pimpinan[1];
   return (
     <>

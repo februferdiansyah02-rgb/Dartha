@@ -43,21 +43,29 @@ export function AdminProvider({ children }) {
   }, []);
 
   const masuk = useCallback(async (nama, sandi) => {
+    const cocokLokal = nama.trim().toLowerCase() === AKUN.nama && sandi === AKUN.sandi;
     if (supabaseAktif) {
+      // Coba login Supabase asli dulu agar dapat token API — tanpanya simpan ke database ditolak.
+      // Akun lokal bawaan (dartha) hanya jadi fallback terakhir (mode lokal, tidak menulis ke database).
       try {
         const data = await api("/auth/login", { method: "POST", body: JSON.stringify({ nama, sandi }) });
         simpanToken(data.token);
         setAdmin({ nama: data.user?.email || nama });
         return { ok: true };
-      } catch (e) {
-        const email = nama.includes("@") ? nama.trim() : `${nama.trim().toLowerCase()}@darutthalib.local`;
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password: sandi });
-        if (error) return { ok: false, pesan: error.message === "Invalid login credentials" ? "Email/nama pengguna atau sandi salah." : error.message };
-        setAdmin({ nama: data.user?.email || "admin" });
-        return { ok: true };
+      } catch {
+        try {
+          const email = nama.includes("@") ? nama.trim() : `${nama.trim().toLowerCase()}@darutthalib.local`;
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password: sandi });
+          if (!error) {
+            setAdmin({ nama: data.user?.email || "admin" });
+            return { ok: true };
+          }
+        } catch {}
+        if (!cocokLokal) return { ok: false, pesan: "Email/nama pengguna atau sandi salah." };
       }
+    } else if (!cocokLokal) {
+      return { ok: false, pesan: "Nama pengguna atau sandi salah." };
     }
-    if (nama.trim().toLowerCase() !== AKUN.nama || sandi !== AKUN.sandi) return { ok: false, pesan: "Nama pengguna atau sandi salah." };
     const sesi = { nama: AKUN.nama };
     setAdmin(sesi);
     try { localStorage.setItem(KUNCI, JSON.stringify(sesi)); } catch {}

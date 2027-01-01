@@ -1,4 +1,5 @@
 -- Jalankan di Supabase SQL Editor (sekali saja)
+-- Aman dijalankan ulang kapan pun: tabel yang sudah ada tidak dibuat ulang dan data tidak terhapus.
 
 -- Tabel profil (1 baris)
 create table if not exists public.profil (
@@ -54,9 +55,19 @@ create table if not exists public.program (
   kategori text not null default '',
   judul text not null default '',
   isi text not null default '',
+  foto text not null default '',
   urutan int not null default 0,
   dibuat timestamptz not null default now()
 );
+
+-- Database lama yang tabel program-nya sudah terlanjur dibuat tanpa kolom foto
+alter table public.program add column if not exists foto text not null default '';
+
+-- Izin akses tabel program secara eksplisit (wajib: tanpa GRANT, anon publik
+-- maupun service_role yang dipakai server sama-sama ditolak permission denied)
+grant select on public.program to anon;
+grant all on public.program to authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
 grant all on all tables in schema public to anon, authenticated, service_role;

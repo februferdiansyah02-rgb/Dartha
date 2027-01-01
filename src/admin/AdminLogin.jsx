@@ -50,7 +50,7 @@ export default function AdminLogin() {
               <input
                 value={nama} onChange={(e) => { setNama(e.target.value); setGalat(""); }}
                 autoComplete="username" required autoFocus
-                placeholder={supabaseAktif ? "admin@darutthalib.local" : "Masukkan nama pengguna"}
+                placeholder={supabaseAktif ? "masukkan email admin" : "Masukkan nama pengguna"}
                 className="w-full bg-transparent px-2 py-2.5 focus:outline-none"
               />
             </span>

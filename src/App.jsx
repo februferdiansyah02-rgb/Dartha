@@ -16,6 +16,7 @@ import AdminDashboard from "./admin/AdminDashboard.jsx";
 import AdminBerita from "./admin/AdminBerita.jsx";
 import AdminPrestasi from "./admin/AdminPrestasi.jsx";
 import AdminGaleri from "./admin/AdminGaleri.jsx";
+import AdminProgram from "./admin/AdminProgram.jsx";
 import AdminProfil from "./admin/AdminProfil.jsx";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="berita" element={<AdminBerita />} />
         <Route path="prestasi" element={<AdminPrestasi />} />
         <Route path="galeri" element={<AdminGaleri />} />
+        <Route path="program" element={<AdminProgram />} />
         <Route path="profil" element={<AdminProfil />} />
       </Route>
       <Route element={<Layout />}>

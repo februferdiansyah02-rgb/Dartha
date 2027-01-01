@@ -52,34 +52,66 @@ async function muatDariApi() {
   };
 }
 
+async function queryAman(fn, fallback, nama) {
+  try {
+    const { data, error } = await fn();
+    if (error) throw error;
+    return data;
+  } catch (err) {
+    console.warn(`Gagal memuat tabel ${nama || "?"} dari Supabase, pakai data bawaan:`, err?.message || err);
+    return fallback;
+  }
+}
+
 async function muatDariSupabase() {
   const [profil, statistik, berita, prestasi, galeri, program] = await Promise.all([
-    supabase.from("profil").select("*").eq("id", 1).maybeSingle(),
-    supabase.from("statistik").select("*").order("urutan", { ascending: true }),
-    supabase.from("berita").select("*").order("dibuat", { ascending: false }),
-    supabase.from("prestasi").select("*").order("tahun", { ascending: false }).order("dibuat", { ascending: false }),
-    supabase.from("galeri").select("*").order("dibuat", { ascending: false }),
-    supabase.from("program").select("*").order("urutan", { ascending: true }),
+    queryAman(() => supabase.from("profil").select("*").eq("id", 1).maybeSingle(), null, "profil"),
+    queryAman(() => supabase.from("statistik").select("*").order("urutan", { ascending: true }), [], "statistik"),
+    queryAman(() => supabase.from("berita").select("*").order("dibuat", { ascending: false }), [], "berita"),
+    queryAman(() => supabase.from("prestasi").select("*").order("tahun", { ascending: false }).order("dibuat", { ascending: false }), [], "prestasi"),
+    queryAman(() => supabase.from("galeri").select("*").order("dibuat", { ascending: false }), [], "galeri"),
+    queryAman(() => supabase.from("program").select("*").order("urutan", { ascending: true }), [], "program"),
   ]);
-  const err = [profil, statistik, berita, prestasi, galeri, program].find((r) => r.error)?.error;
-  if (err) throw err;
   return {
-    profil: normalProfil(profil.data),
-    statistik: statistik.data?.length ? statistik.data.map(({ angka, label }) => ({ angka, label })) : bawaan.statistik,
-    berita: berita.data?.length ? berita.data.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi, foto: foto || "" })) : bawaan.berita,
-    prestasi: prestasi.data?.length ? prestasi.data.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun), tingkat, judul, foto: foto || "" })) : bawaan.prestasi,
-    galeri: galeri.data?.length ? galeri.data.map(({ judul, foto }) => ({ judul, foto: foto || "" })) : bawaan.galeri,
-    program: program.data?.length ? program.data.map(({ kategori, judul, isi }) => ({ kategori, judul, isi })) : bawaan.program,
+    profil: normalProfil(profil),
+    statistik: statistik?.length ? statistik.map(({ angka, label }) => ({ angka, label })) : bawaan.statistik,
+    berita: berita?.length ? berita.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi, foto: foto || "" })) : bawaan.berita,
+    prestasi: prestasi?.length ? prestasi.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun), tingkat, judul, foto: foto || "" })) : bawaan.prestasi,
+    galeri: galeri?.length ? galeri.map(({ judul, foto }) => ({ judul, foto: foto || "" })) : bawaan.galeri,
+    program: program?.length ? program.map(({ kategori, judul, isi, foto }) => ({ kategori, judul, isi, foto: foto || "" })) : bawaan.program,
   };
 }
 
+async function tabelAda(nama) {
+  try {
+    const { error } = await supabase.from(nama).select("id").limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 async function simpanTabel(nama, baris) {
+  if (!(await tabelAda(nama))) {
+    // Dulu di sini diam-diam berhenti sehingga terlihat tersimpan padahal hanya di browser.
+    throw new Error(`Tabel ${nama} belum ada atau belum diberi izin di Supabase. Jalankan supabase/schema.sql di SQL Editor Supabase, lalu coba lagi.`);
+  }
   const hapus = await supabase.from(nama).delete().neq("id", 0);
   if (hapus.error) throw hapus.error;
   if (!baris.length) return;
   const isi = baris.map((b, i) => ({ ...b, urutan: i }));
   const { error } = await supabase.from(nama).insert(isi);
-  if (error) throw error;
+  if (!error) return;
+  // Tabel lama mungkin belum punya kolom foto — ulangi tanpa foto agar simpan tetap berhasil.
+  const kolomFotoHilang = error.code === "42703" || error.code === "PGRST204" || /foto/i.test(error.message || "");
+  if (kolomFotoHilang && isi.some((b) => "foto" in b)) {
+    const tanpaFoto = isi.map(({ foto, ...b }) => b);
+    const ulangi = await supabase.from(nama).insert(tanpaFoto);
+    if (ulangi.error) throw ulangi.error;
+    console.warn(`Kolom foto pada tabel ${nama} belum ada — data tersimpan tanpa foto. Jalankan ulang supabase/schema.sql untuk menambahkannya.`);
+    return;
+  }
+  throw error;
 }
 
 export function KontenProvider({ children }) {
@@ -133,7 +165,7 @@ export function KontenProvider({ children }) {
       } else if (bagian === "galeri") {
         await simpanTabel("galeri", nilai.map(({ judul, foto }) => ({ judul, foto: foto || "" })));
       } else if (bagian === "program") {
-        await simpanTabel("program", nilai.map(({ kategori, judul, isi }) => ({ kategori: kategori || "", judul, isi: isi || "" })));
+        await simpanTabel("program", nilai.map(({ kategori, judul, isi, foto }) => ({ kategori: kategori || "", judul, isi: isi || "", foto: foto || "" })));
       }
     }
     try { localStorage.setItem(KUNCI, JSON.stringify(berikut)); } catch {}
@@ -158,7 +190,7 @@ export function KontenProvider({ children }) {
       await simpanTabel("berita", d.berita.map(({ tanggal, judul, isi, foto }) => ({ tanggal, judul, isi: isi || "", foto: foto || "" })));
       await simpanTabel("prestasi", d.prestasi.map(({ tahun, tingkat, judul, foto }) => ({ tahun: Number(tahun) || 0, tingkat: tingkat || "", judul, foto: foto || "" })));
       await simpanTabel("galeri", d.galeri.map(({ judul, foto }) => ({ judul, foto: foto || "" })));
-      await simpanTabel("program", d.program.map(({ kategori, judul, isi }) => ({ kategori, judul, isi })));
+      await simpanTabel("program", d.program.map(({ kategori, judul, isi, foto }) => ({ kategori, judul, isi, foto: foto || "" })));
     });
     try { localStorage.setItem(KUNCI, JSON.stringify(d)); } catch {}
   }, []);

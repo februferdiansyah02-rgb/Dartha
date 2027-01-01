@@ -25,7 +25,11 @@ export default function Galeri() {
           {konten.prestasi.map((p, i) => (
             <Reveal key={`${p.judul}-${i}`} delay={i * 80} zoom>
               <figure className="overflow-hidden rounded-2xl bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <Foto src={p.foto} alt={p.judul} className="h-52" />
+                {p.foto ? (
+                  <img src={p.foto} alt={p.judul} className="mx-auto block max-h-80 w-auto max-w-full" />
+                ) : (
+                  <Foto src="" alt={p.judul} className="h-52" />
+                )}
                 <figcaption className="p-4">
                   <p className="text-sm text-amber-700">Tingkat {p.tingkat} · {p.tahun}</p>
                   <p className="mt-1 text-center font-semibold">{p.judul}</p>
